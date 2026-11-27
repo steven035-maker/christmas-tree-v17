@@ -94,6 +94,7 @@
 <span class="badge">CHRISTMAS TREE · V17.6</span>
 
 <div class="ui top-right">
+  <button id="styleBtn" class="btn" type="button">✦ 光带</button>
   <button id="photoBtn" class="btn" type="button">📷 照片</button>
   <button id="handBtn" class="btn" type="button">✋ 手势</button>
   <button id="musicBtn" class="btn" type="button">♪ 音乐</button>
@@ -175,6 +176,8 @@
   /* ---------------- scene data ---------------- */
   let foliage = [], bulbs = [], ornaments = [], snow = [], bursts = [], stars = [], photos = [];
   let bgGrad = null;
+  let style = 'strand';
+  try { style = localStorage.getItem('ct-style') || 'strand'; } catch (e) {}
 
   function build() {
     seed = 20261225;
@@ -192,7 +195,8 @@
 
     /* --- foliage / needle haze --- */
     foliage = [];
-    const Nf = Math.round(W < 700 ? 1700 : 2600);
+    const sparse = style === 'strand';
+    const Nf = Math.round(sparse ? 480 : (W < 700 ? 1700 : 2600));
     for (let i = 0; i < Nf; i++) {
       const t = Math.pow(rnd(), 0.72);
       const ang = rnd() * TAU;
@@ -206,50 +210,70 @@
         z: Math.sin(ang) * rr,
         r: TR * (0.0045 + rnd() * 0.0075),
         c: 'hsla(' + green + ',' + Math.round(36 + rnd() * 26) + '%,' + Math.round(22 + rnd() * 16) + '%,',
-        a: 0.35 + rnd() * 0.55,
+        a: (0.35 + rnd() * 0.55) * (sparse ? 0.42 : 1),
         ...rDir()
       });
     }
 
     /* --- spiral light strands --- */
     bulbs = [];
-    const strands = 3;
-    const per = Math.round(TH / 4.6);
+    const strands = sparse ? 2 : 3;
+    const per = Math.round(TH / (sparse ? 7.6 : 4.6));
     for (let s = 0; s < strands; s++) {
       for (let i = 0; i < per; i++) {
         const t = (i + 0.6) / (per + 0.6);
-        const ang = t * 5.3 * TAU + (s * TAU) / strands;
+        const ang = t * (sparse ? 8.4 : 5.3) * TAU + (s * TAU) / strands;
         const rr = TR * (1 - t) * 1.01 + TR * 0.012;
         const color = PALETTE[(i + s * 3) % PALETTE.length];
         bulbs.push({
           x: Math.cos(ang) * rr,
           y: t * TH,
           z: Math.sin(ang) * rr,
-          r: TR * (0.012 + rnd() * 0.011) * (0.55 + 0.55 * (1 - t)),
+          r: TR * (sparse ? 0.019 + rnd() * 0.014 : 0.012 + rnd() * 0.011) * (0.55 + 0.55 * (1 - t)),
           c: color,
           ph: rnd() * TAU,
           sp: 0.8 + rnd() * 1.6,
-          big: rnd() < 0.10,
+          big: rnd() < (sparse ? 0.26 : 0.10),
           ...rDir()
         });
       }
-      // a second, tighter inner strand for depth
-      const perIn = Math.round(per * 0.62);
-      for (let i = 0; i < perIn; i++) {
-        const t = (i + 0.3) / perIn;
-        const ang = -t * 4.4 * TAU + s * 1.2;
-        const rr = TR * (1 - t) * 0.70;
-        bulbs.push({
-          x: Math.cos(ang) * rr,
-          y: t * TH,
-          z: Math.sin(ang) * rr,
-          r: TR * (0.008 + rnd() * 0.007) * (0.55 + 0.55 * (1 - t)),
-          c: PALETTE[(i * 5 + s) % PALETTE.length],
-          ph: rnd() * TAU,
-          sp: 0.5 + rnd() * 1.2,
-          big: false,
-          ...rDir()
-        });
+      if (sparse) {
+        // faint interior dust so the cone still reads as a tree
+        for (let i = 0; i < 150; i++) {
+          const t = Math.pow(rnd(), 0.8);
+          const ang = rnd() * TAU;
+          const rr = TR * (1 - t) * (0.45 + rnd() * 0.5);
+          bulbs.push({
+            x: Math.cos(ang) * rr,
+            y: t * TH,
+            z: Math.sin(ang) * rr,
+            r: TR * (0.004 + rnd() * 0.005),
+            c: PALETTE[rnd() < 0.65 ? 0 : 5],
+            ph: rnd() * TAU,
+            sp: 0.3 + rnd() * 0.9,
+            big: false,
+            ...rDir()
+          });
+        }
+      } else {
+        // a second, tighter inner strand for depth
+        const perIn = Math.round(per * 0.62);
+        for (let i = 0; i < perIn; i++) {
+          const t = (i + 0.3) / perIn;
+          const ang = -t * 4.4 * TAU + s * 1.2;
+          const rr = TR * (1 - t) * 0.70;
+          bulbs.push({
+            x: Math.cos(ang) * rr,
+            y: t * TH,
+            z: Math.sin(ang) * rr,
+            r: TR * (0.008 + rnd() * 0.007) * (0.55 + 0.55 * (1 - t)),
+            c: PALETTE[(i * 5 + s) % PALETTE.length],
+            ph: rnd() * TAU,
+            sp: 0.5 + rnd() * 1.2,
+            big: false,
+            ...rDir()
+          });
+        }
       }
     }
 
@@ -866,6 +890,19 @@
   });
   ['pointerup', 'pointerleave', 'pointercancel'].forEach(function (ev) {
     photoBtn.addEventListener(ev, function () { clearTimeout(pressTimer); });
+  });
+
+  /* ---------------- style toggle ---------------- */
+  const styleBtn = document.getElementById('styleBtn');
+  function syncStyleBtn() { styleBtn.textContent = style === 'strand' ? '风格·光带' : '风格·密林'; }
+  syncStyleBtn();
+  styleBtn.addEventListener('click', function () {
+    style = style === 'strand' ? 'dense' : 'strand';
+    try { localStorage.setItem('ct-style', style); } catch (e) {}
+    syncStyleBtn();
+    build();
+    layoutPhotos();
+    toast(style === 'strand' ? '已切换：稀疏光带版' : '已切换：密林版', 1800);
   });
 
   /* ---------------- hand gestures (MediaPipe, fully local) ---------------- */
