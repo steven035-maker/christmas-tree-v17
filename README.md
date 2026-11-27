@@ -1,0 +1,70 @@
+# 圣诞树 v17.6 · Christmas Tree
+
+单文件 HTML 的 3D 粒子圣诞树页面，纯前端 Canvas 手写渲染，零依赖、零外链、离线可跑，可部署到 GitHub Pages。
+
+## 特性
+
+- 3D 螺旋彩灯树：三层螺旋灯带 + 内层暗灯 + 枝叶粒子，绕 Y 轴实时旋转，透视投影带景深
+- 顶部五角星：脉冲光晕 + 旋转射线 + 随机星光
+- 环境层：飘雪、闪烁星空、地面暖光、暗角
+- 交互：拖动旋转（松手有惯性）、点击/回车放烟花
+- 音效：内置 Web Audio 合成的《Jingle Bells》铃声循环，右上角可开关（需点击触发，浏览器策略）
+- 响应式：手机竖屏 / 桌面横屏自适应，DPR 高清渲染，尊重 `prefers-reduced-motion`
+
+## 文件
+
+| 文件 | 用途 |
+| --- | --- |
+| `index.html` | 页面本体，单文件，双击即可 |
+| `preview.png` | 效果预览图 |
+| `deploy-github-pages.ps1` | 一键建仓库 + 推代码 + 开 Pages |
+| `.nojekyll` | 关掉 Jekyll，避免页面被加工 |
+
+## 本地预览
+
+```powershell
+Start-Process "index.html"
+```
+
+## 一键部署到 GitHub Pages（需要 Personal Access Token）
+
+1. 打开 GitHub → Settings → Developer settings → Personal access tokens → **Fine-grained tokens**
+2. 权限勾选：`Administration: Read and write`（建仓库）、`Contents: Read and write`（推代码）、`Pages: Read and write`（开 Pages）
+3. 在本目录执行：
+
+```powershell
+.\deploy-github-pages.ps1 -Token "ghp_xxxxxxxx" -RepoName "christmas-tree-v17"
+```
+
+脚本会：验证身份 → 建同名仓库 → 初始化 git 并推送 → 调用 Pages API 开通站点，最后打印访问地址。
+
+> 私有仓库的 Pages 需要 GitHub Pro/Team；公开仓库直接可用。
+> 首次生效约 1–2 分钟，地址形如 `https://<你的用户名>.github.io/christmas-tree-v17/`。
+
+## 手动部署（不想用脚本）
+
+```powershell
+git init -b main
+git add .
+git commit -m "feat: christmas tree v17.6"
+git remote add origin https://github.com/<用户名>/christmas-tree-v17.git
+git push -u origin main
+```
+
+推送后在仓库 Settings → Pages → Source 选 `Deploy from a branch`，Branch 选 `main` / `/ (root)`，Save。
+
+## 想改的地方
+
+| 需求 | 位置 |
+| --- | --- |
+| 灯的颜色 | `PALETTE` 数组（16 行附近） |
+| 树高 / 胖瘦 | `TH`、`TR` 的比例系数（`build()` 开头） |
+| 旋转速度 | `spin` 初值 `0.00034` |
+| 螺旋圈数 | `5.3 * TAU`（外层灯带） |
+| 飘雪数量 | `Nsn` 计算式 |
+| 底部文案 | `<div class="hero">` 里的 `h1` / `sub` / `hint` |
+| 音乐开关 | 右上角按钮，或直接删掉 `#musicBtn` |
+
+## 兼容性
+
+Chrome / Edge / Safari 15+ / 移动端浏览器。iOS 静音键打开时无声属正常。
