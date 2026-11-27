@@ -78,6 +78,22 @@
   }
   #toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
 
+  /* --- tech (full-screen) theme --- */
+  body.tech .hero h1{
+    background:linear-gradient(180deg,#ffffff 0%,#b6f6ff 32%,#57c9ff 64%,#8b86ff 100%);
+    -webkit-background-clip:text;background-clip:text;
+    filter:drop-shadow(0 0 26px rgba(86,200,255,.5));
+  }
+  body.tech .hero .sub{color:rgba(186,238,255,.78)}
+  body.tech .hero .hint{color:rgba(140,205,255,.34)}
+  body.tech .btn{border-color:rgba(120,220,255,.24);background:rgba(90,190,255,.06);color:rgba(206,246,255,.88)}
+  body.tech .btn:hover{background:rgba(110,220,255,.14);border-color:rgba(120,230,255,.5)}
+  body.tech .btn.on{background:rgba(90,215,255,.18);border-color:rgba(120,235,255,.62);color:#ddfbff}
+  body.tech .badge{border-color:rgba(110,210,255,.16);color:rgba(160,220,255,.42);font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+  body.tech #toast{background:rgba(6,16,28,.88);border-color:rgba(110,220,255,.32);color:#d8f6ff}
+  body.tech #camWrap{border-color:rgba(110,220,255,.28)}
+  body.tech .vignette{background:radial-gradient(125% 95% at 50% 50%,rgba(0,0,0,0) 36%,rgba(2,8,18,.6) 100%)}
+
   @media (max-width:560px){
     .badge{display:none}
     .btn{padding:7px 10px;font-size:11px;letter-spacing:.1em}
@@ -130,6 +146,7 @@
 
   const TAU = Math.PI * 2;
   const PALETTE = ['#ffd27a', '#ff9d5c', '#ff5d70', '#7fe8b0', '#8ec8ff', '#ffffff', '#c8a6ff', '#ffe9b0'];
+  const TECH = ['#7ef0ff', '#4fc3ff', '#6f8cff', '#b78cff', '#eaf7ff', '#39e6c8'];
 
   /* gesture-driven scene state (smoothed towards targets) */
   let gSpread = 0, gSpreadT = 0, gScale = 1, gScaleT = 1, gShiftY = 0, gShiftYT = 0;
@@ -174,49 +191,114 @@
   }
 
   /* ---------------- scene data ---------------- */
-  let foliage = [], bulbs = [], ornaments = [], snow = [], bursts = [], stars = [], photos = [];
+  let foliage = [], bulbs = [], ornaments = [], snow = [], bursts = [], stars = [], photos = [], dust = [];
   let bgGrad = null;
-  let style = 'strand';
-  try { style = localStorage.getItem('ct-style') || 'strand'; } catch (e) {}
+  let style = 'tech';
+  try {
+    // first load after the full-screen tech release: default to tech even if an older style was saved
+    if (!localStorage.getItem('ct-tech-v1')) {
+      style = 'tech';
+      localStorage.setItem('ct-style', 'tech');
+      localStorage.setItem('ct-tech-v1', '1');
+    } else {
+      style = localStorage.getItem('ct-style') || 'tech';
+    }
+  } catch (e) {}
 
   function build() {
     seed = 20261225;
 
-    TH = Math.min(H * 0.56, W * 0.92);
-    TR = TH * 0.33;
-    cx = W / 2;
-    cyBase = H * 0.755;
-    camD = TR * 5.4;
+    const tech = style === 'tech';
+    if (tech) {
+      TH = Math.min(H * 0.66, W * 0.98);
+      TR = TH * 0.46;
+      cx = W / 2;
+      cyBase = H * 0.80;
+      camD = TR * 4.6;
+    } else {
+      TH = Math.min(H * 0.56, W * 0.92);
+      TR = TH * 0.33;
+      cx = W / 2;
+      cyBase = H * 0.755;
+      camD = TR * 5.4;
+    }
 
     bgGrad = ctx.createLinearGradient(0, 0, 0, H);
-    bgGrad.addColorStop(0, '#04060f');
-    bgGrad.addColorStop(0.55, '#060b18');
-    bgGrad.addColorStop(1, '#02040a');
+    if (tech) {
+      bgGrad.addColorStop(0, '#02060f');
+      bgGrad.addColorStop(0.55, '#04101c');
+      bgGrad.addColorStop(1, '#010308');
+    } else {
+      bgGrad.addColorStop(0, '#04060f');
+      bgGrad.addColorStop(0.55, '#060b18');
+      bgGrad.addColorStop(1, '#02040a');
+    }
 
     /* --- foliage / needle haze --- */
     foliage = [];
     const sparse = style === 'strand';
-    const Nf = Math.round(sparse ? 480 : (W < 700 ? 1700 : 2600));
-    for (let i = 0; i < Nf; i++) {
-      const t = Math.pow(rnd(), 0.72);
-      const ang = rnd() * TAU;
-      const shell = 1 - t;
-      const rr = TR * shell * (0.26 + 0.66 * Math.sqrt(rnd()));
-      const y = t * TH + (rnd() - 0.5) * TH * 0.01;
-      const green = 126 + Math.floor(rnd() * 44);
-      foliage.push({
-        x: Math.cos(ang) * rr,
-        y: y,
-        z: Math.sin(ang) * rr,
-        r: TR * (0.0045 + rnd() * 0.0075),
-        c: 'hsla(' + green + ',' + Math.round(36 + rnd() * 26) + '%,' + Math.round(22 + rnd() * 16) + '%,',
-        a: (0.35 + rnd() * 0.55) * (sparse ? 0.42 : 1),
-        ...rDir()
-      });
+    if (tech) {
+      // equal-area cone sampling + golden-angle spacing = evenly spread, no clumps
+      const Nf = Math.round(W < 700 ? 720 : 1150);
+      for (let i = 0; i < Nf; i++) {
+        const t = 1 - Math.sqrt(1 - rnd() * 0.94);
+        const ang = i * 2.3999632297 + (rnd() - 0.5) * 0.2;
+        const rr = TR * (1 - t) * (0.92 + rnd() * 0.1);
+        const hue = 168 + Math.floor(rnd() * 46);
+        foliage.push({
+          x: Math.cos(ang) * rr,
+          y: t * TH,
+          z: Math.sin(ang) * rr,
+          r: TR * (0.0028 + rnd() * 0.0048),
+          c: 'hsla(' + hue + ',82%,' + Math.round(50 + rnd() * 22) + '%,',
+          a: 0.14 + rnd() * 0.3,
+          ...rDir()
+        });
+      }
+    } else {
+      const Nf = Math.round(sparse ? 480 : (W < 700 ? 1700 : 2600));
+      for (let i = 0; i < Nf; i++) {
+        const t = Math.pow(rnd(), 0.72);
+        const ang = rnd() * TAU;
+        const shell = 1 - t;
+        const rr = TR * shell * (0.26 + 0.66 * Math.sqrt(rnd()));
+        const y = t * TH + (rnd() - 0.5) * TH * 0.01;
+        const green = 126 + Math.floor(rnd() * 44);
+        foliage.push({
+          x: Math.cos(ang) * rr,
+          y: y,
+          z: Math.sin(ang) * rr,
+          r: TR * (0.0045 + rnd() * 0.0075),
+          c: 'hsla(' + green + ',' + Math.round(36 + rnd() * 26) + '%,' + Math.round(22 + rnd() * 16) + '%,',
+          a: (0.35 + rnd() * 0.55) * (sparse ? 0.42 : 1),
+          ...rDir()
+        });
+      }
     }
 
-    /* --- spiral light strands --- */
+    /* --- light points --- */
     bulbs = [];
+    if (tech) {
+      // evenly distributed nodes across the cone surface
+      const Nb = Math.round(W < 700 ? 1250 : 2100);
+      for (let i = 0; i < Nb; i++) {
+        const t = 1 - Math.sqrt(1 - rnd() * 0.95);
+        const ang = i * 2.3999632297 + (rnd() - 0.5) * 0.14;
+        const rr = TR * (1 - t) * (0.94 + rnd() * 0.08);
+        const big = rnd() < 0.05;
+        bulbs.push({
+          x: Math.cos(ang) * rr,
+          y: t * TH,
+          z: Math.sin(ang) * rr,
+          r: TR * (big ? 0.013 + rnd() * 0.009 : 0.0038 + rnd() * 0.0052),
+          c: TECH[(i * 5 + Math.floor(rnd() * 6)) % TECH.length],
+          ph: rnd() * TAU,
+          sp: 0.4 + rnd() * 1.2,
+          big: big,
+          ...rDir()
+        });
+      }
+    } else {
     const strands = sparse ? 2 : 3;
     const per = Math.round(TH / (sparse ? 7.6 : 4.6));
     for (let s = 0; s < strands; s++) {
@@ -276,10 +358,11 @@
         }
       }
     }
+    }
 
     /* --- ornaments --- */
     ornaments = [];
-    const OC = ['#ffcf7a', '#ff5f72', '#f4f0e6', '#8ec8ff', '#c8a6ff'];
+    const OC = tech ? ['#7ef0ff', '#4fc3ff', '#ffffff', '#b78cff', '#39e6c8'] : ['#ffcf7a', '#ff5f72', '#f4f0e6', '#8ec8ff', '#c8a6ff'];
     for (let i = 0; i < 18; i++) {
       const t = 0.12 + rnd() * 0.78;
       const ang = rnd() * TAU;
@@ -317,6 +400,25 @@
       });
     }
 
+    /* --- drifting dust, spread over the whole screen (tech only) --- */
+    dust = [];
+    if (tech) {
+      const Nd = Math.round(W < 700 ? 150 : 240);
+      for (let i = 0; i < Nd; i++) {
+        // stratified so the field reads as uniform, not clustered
+        const cell = Math.ceil(Math.sqrt(Nd));
+        const gx = i % cell, gy = Math.floor(i / cell);
+        dust.push({
+          x: (gx + rnd() * 0.85) * (W / cell),
+          y: (gy + rnd() * 0.85) * (H / cell),
+          r: 0.5 + rnd() * 1.5,
+          vy: 8 + rnd() * 30,
+          a: 0.05 + rnd() * 0.16,
+          ph: rnd() * TAU
+        });
+      }
+    }
+
     if (photos.length) layoutPhotos();
   }
 
@@ -337,6 +439,8 @@
     ctx.globalCompositeOperation = 'source-over';
     ctx.fillStyle = bgGrad;
     ctx.fillRect(0, 0, W, H);
+
+    if (style === 'tech') { drawTechBackdrop(now); return; }
 
     // stars
     ctx.fillStyle = 'rgba(255,255,255,1)';
@@ -367,6 +471,57 @@
     ctx.fillRect(0, 0, W, H);
   }
 
+  /* ---------------- tech backdrop: dot matrix + horizon + sweep ---------------- */
+  function drawTechBackdrop(now) {
+    // dot matrix covering the full screen, gently breathing
+    const step = W < 700 ? 34 : 42;
+    ctx.fillStyle = 'rgba(120,210,255,1)';
+    for (let y = step; y < H; y += step) {
+      for (let x = step; x < W; x += step) {
+        const tw = 0.085 + 0.10 * (0.5 + 0.5 * Math.sin(now * 0.0009 + x * 0.03 + y * 0.02));
+        ctx.globalAlpha = tw;
+        ctx.beginPath();
+        ctx.arc(x, y, 0.9, 0, TAU);
+        ctx.fill();
+      }
+    }
+    ctx.globalAlpha = 1;
+
+    // horizon line under the tree
+    const hy = cyBase + TH * 0.012;
+    const hg = ctx.createLinearGradient(0, 0, W, 0);
+    hg.addColorStop(0, 'rgba(90,210,255,0)');
+    hg.addColorStop(0.5, 'rgba(150,240,255,0.30)');
+    hg.addColorStop(1, 'rgba(90,210,255,0)');
+    ctx.fillStyle = hg;
+    ctx.fillRect(0, hy - 1, W, 2);
+
+    // halo behind the tree
+    const g = ctx.createRadialGradient(cx, cyBase - TH * 0.42, 0, cx, cyBase - TH * 0.42, TH * 1.15);
+    g.addColorStop(0, 'rgba(38,150,220,0.20)');
+    g.addColorStop(0.45, 'rgba(40,90,190,0.10)');
+    g.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, W, H);
+
+    // cyan base reflection
+    const gg = ctx.createRadialGradient(cx, cyBase + TH * 0.02, 0, cx, cyBase + TH * 0.02, TR * 2.6);
+    gg.addColorStop(0, 'rgba(90,220,255,0.18)');
+    gg.addColorStop(0.4, 'rgba(50,140,230,0.07)');
+    gg.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = gg;
+    ctx.fillRect(0, 0, W, H);
+
+    // vertical sweep line (scan)
+    const sy = ((now * 0.00022) % 1) * H;
+    const sg = ctx.createLinearGradient(0, sy - 60, 0, sy + 60);
+    sg.addColorStop(0, 'rgba(90,210,255,0)');
+    sg.addColorStop(0.5, 'rgba(110,230,255,0.10)');
+    sg.addColorStop(1, 'rgba(90,210,255,0)');
+    ctx.fillStyle = sg;
+    ctx.fillRect(0, sy - 60, W, 120);
+  }
+
   function drawFoliage() {
     ctx.globalCompositeOperation = 'source-over';
     for (let i = 0; i < foliage.length; i++) {
@@ -384,6 +539,7 @@
   }
 
   function drawLights(now) {
+    const bright = style === 'tech' ? 0.74 : 1;
     ctx.globalCompositeOperation = 'lighter';
     for (let i = 0; i < bulbs.length; i++) {
       const b = bulbs[i];
@@ -394,9 +550,9 @@
       const r = b.r * pj.p * (b.big ? 1.7 : 1.0);
       const sp = sprite(b.c);
       const d = r * 9.5;
-      ctx.globalAlpha = (0.14 + 0.46 * tw) * (0.5 + 0.55 * depth);
+      ctx.globalAlpha = (0.14 + 0.46 * tw) * (0.5 + 0.55 * depth) * bright;
       ctx.drawImage(sp, pj.sx - d / 2, pj.sy - d / 2, d, d);
-      ctx.globalAlpha = (0.22 + 0.40 * tw) * (0.45 + 0.45 * depth);
+      ctx.globalAlpha = (0.22 + 0.40 * tw) * (0.45 + 0.45 * depth) * bright;
       ctx.beginPath();
       ctx.arc(pj.sx, pj.sy, r * 0.62, 0, TAU);
       ctx.fillStyle = 'rgba(255,252,240,1)';
@@ -423,16 +579,23 @@
   }
 
   function drawStar(now) {
+    const tech = style === 'tech';
     const pj = project(0, TH * (1 + gSpread * 0.30) + TR * 0.10, 0, rot);
     const pulse = 0.72 + 0.28 * Math.sin(now * 0.0022);
-    const R = TR * 0.16 * pj.p;
+    const R = TR * (tech ? 0.12 : 0.16) * pj.p;
 
     ctx.globalCompositeOperation = 'lighter';
 
     const halo = ctx.createRadialGradient(pj.sx, pj.sy, 0, pj.sx, pj.sy, R * 5.2);
-    halo.addColorStop(0, 'rgba(255,246,214,' + (0.40 * pulse).toFixed(3) + ')');
-    halo.addColorStop(0.32, 'rgba(255,214,140,' + (0.14 * pulse).toFixed(3) + ')');
-    halo.addColorStop(1, 'rgba(255,190,90,0)');
+    if (tech) {
+      halo.addColorStop(0, 'rgba(214,250,255,' + (0.42 * pulse).toFixed(3) + ')');
+      halo.addColorStop(0.32, 'rgba(110,225,255,' + (0.15 * pulse).toFixed(3) + ')');
+      halo.addColorStop(1, 'rgba(70,150,255,0)');
+    } else {
+      halo.addColorStop(0, 'rgba(255,246,214,' + (0.40 * pulse).toFixed(3) + ')');
+      halo.addColorStop(0.32, 'rgba(255,214,140,' + (0.14 * pulse).toFixed(3) + ')');
+      halo.addColorStop(1, 'rgba(255,190,90,0)');
+    }
     ctx.fillStyle = halo;
     ctx.fillRect(pj.sx - R * 5.2, pj.sy - R * 5.2, R * 10.4, R * 10.4);
 
@@ -441,14 +604,39 @@
     const rotRay = now * 0.0004;
     for (let i = 0; i < rays; i++) {
       const a = rotRay + (i * TAU) / rays;
-      const len = R * (i % 2 ? 4.2 : 6.4) * (0.85 + 0.15 * pulse);
+      const len = R * (i % 2 ? 4.2 : 6.4) * (0.85 + 0.15 * pulse) * (tech ? 0.62 : 1);
       ctx.globalAlpha = (i % 2 ? 0.22 : 0.36) * pulse;
-      ctx.strokeStyle = 'rgba(255,232,178,0.9)';
+      ctx.strokeStyle = tech ? 'rgba(170,240,255,0.9)' : 'rgba(255,232,178,0.9)';
       ctx.lineWidth = Math.max(1, R * 0.10);
       ctx.beginPath();
       ctx.moveTo(pj.sx, pj.sy);
       ctx.lineTo(pj.sx + Math.cos(a) * len, pj.sy + Math.sin(a) * len * 0.9);
       ctx.stroke();
+    }
+
+    if (tech) {
+      // cross-shaped node + halo ring, reads as a beacon
+      ctx.globalAlpha = 0.95;
+      ctx.strokeStyle = 'rgba(230,252,255,1)';
+      ctx.lineWidth = Math.max(1.2, R * 0.11);
+      ctx.beginPath();
+      ctx.moveTo(pj.sx - R * 1.15, pj.sy); ctx.lineTo(pj.sx + R * 1.15, pj.sy);
+      ctx.moveTo(pj.sx, pj.sy - R * 1.15); ctx.lineTo(pj.sx, pj.sy + R * 1.15);
+      ctx.stroke();
+      ctx.globalAlpha = 0.55 + 0.3 * pulse;
+      ctx.strokeStyle = 'rgba(140,235,255,0.85)';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.arc(pj.sx, pj.sy, R * (1.55 + 0.25 * pulse), 0, TAU);
+      ctx.stroke();
+      ctx.globalAlpha = 0.95;
+      ctx.fillStyle = 'rgba(255,255,255,1)';
+      ctx.beginPath();
+      ctx.arc(pj.sx, pj.sy, R * 0.34, 0, TAU);
+      ctx.fill();
+      ctx.globalAlpha = 1;
+      ctx.globalCompositeOperation = 'source-over';
+      return;
     }
 
     // 5-point star core
@@ -465,6 +653,73 @@
     ctx.closePath();
     ctx.fill();
 
+    ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = 'source-over';
+  }
+
+  /* ---------------- tech wireframe + drifting dust ---------------- */
+  function drawTechWire(now) {
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.lineWidth = 1;
+
+    const rings = 10, seg = 54;
+    for (let k = 1; k <= rings; k++) {
+      const t = (k / rings) * 0.94;
+      const rr = TR * (1 - t);
+      ctx.beginPath();
+      for (let i = 0; i <= seg; i++) {
+        const a = (i / seg) * TAU;
+        const pj = project(Math.cos(a) * rr, t * TH, Math.sin(a) * rr, rot);
+        i ? ctx.lineTo(pj.sx, pj.sy) : ctx.moveTo(pj.sx, pj.sy);
+      }
+      ctx.strokeStyle = 'rgba(96,206,255,' + (0.08 + 0.09 * (1 - t)).toFixed(3) + ')';
+      ctx.stroke();
+    }
+
+    for (let m = 0; m < 8; m++) {
+      const a = (m / 8) * TAU;
+      ctx.beginPath();
+      for (let i = 0; i <= 14; i++) {
+        const t = (i / 14) * 0.94;
+        const rr = TR * (1 - t);
+        const pj = project(Math.cos(a) * rr, t * TH, Math.sin(a) * rr, rot);
+        i ? ctx.lineTo(pj.sx, pj.sy) : ctx.moveTo(pj.sx, pj.sy);
+      }
+      ctx.strokeStyle = 'rgba(86,186,255,0.06)';
+      ctx.stroke();
+    }
+
+    // upward scan sweep along the cone
+    const scanT = (now * 0.00018) % 1;
+    const rr2 = TR * (1 - scanT) * 1.04;
+    ctx.beginPath();
+    for (let i = 0; i <= 72; i++) {
+      const a = (i / 72) * TAU;
+      const pj = project(Math.cos(a) * rr2, scanT * TH, Math.sin(a) * rr2, rot);
+      i ? ctx.lineTo(pj.sx, pj.sy) : ctx.moveTo(pj.sx, pj.sy);
+    }
+    ctx.strokeStyle = 'rgba(150,240,255,0.5)';
+    ctx.lineWidth = 1.6;
+    ctx.stroke();
+
+    ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = 'source-over';
+  }
+
+  function drawTechDust(dt, now) {
+    ctx.globalCompositeOperation = 'lighter';
+    const sp = sprite('#a8eaff');
+    for (let i = 0; i < dust.length; i++) {
+      const d = dust[i];
+      d.y -= d.vy * dt * 0.001;
+      d.x += Math.sin(now * 0.0006 + d.ph) * 0.05 * dt * 0.06;
+      if (d.y < -12) { d.y = H + 12; d.x = Math.random() * W; }
+      if (d.x < -12) d.x = W + 12;
+      if (d.x > W + 12) d.x = -12;
+      const s = d.r * 3.4;
+      ctx.globalAlpha = d.a;
+      ctx.drawImage(sp, d.x - s / 2, d.y - s / 2, s, s);
+    }
     ctx.globalAlpha = 1;
     ctx.globalCompositeOperation = 'source-over';
   }
@@ -549,9 +804,10 @@
     drawBackground(now);
     drawFoliage();
     drawLights(now);
+    if (style === 'tech') drawTechWire(now);
     drawStar(now);
     drawPhotos(now);
-    drawSnow(dt, now);
+    if (style === 'tech') drawTechDust(dt, now); else drawSnow(dt, now);
     drawBursts(dt);
 
     requestAnimationFrame(frame);
@@ -894,15 +1150,20 @@
 
   /* ---------------- style toggle ---------------- */
   const styleBtn = document.getElementById('styleBtn');
-  function syncStyleBtn() { styleBtn.textContent = style === 'strand' ? '风格·光带' : '风格·密林'; }
+  const STYLE_LABEL = { tech: '风格·全屏', strand: '风格·光带', dense: '风格·密林' };
+  const STYLE_TOAST = { tech: '已切换：全屏科技版', strand: '已切换：稀疏光带版', dense: '已切换：密林版' };
+  function syncStyleBtn() {
+    styleBtn.textContent = STYLE_LABEL[style] || STYLE_LABEL.tech;
+    document.body.classList.toggle('tech', style === 'tech');
+  }
   syncStyleBtn();
   styleBtn.addEventListener('click', function () {
-    style = style === 'strand' ? 'dense' : 'strand';
+    style = style === 'tech' ? 'strand' : (style === 'strand' ? 'dense' : 'tech');
     try { localStorage.setItem('ct-style', style); } catch (e) {}
     syncStyleBtn();
     build();
     layoutPhotos();
-    toast(style === 'strand' ? '已切换：稀疏光带版' : '已切换：密林版', 1800);
+    toast(STYLE_TOAST[style], 1800);
   });
 
   /* ---------------- hand gestures (MediaPipe, fully local) ---------------- */
