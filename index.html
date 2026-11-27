@@ -210,7 +210,7 @@
 
     const tech = style === 'tech';
     if (tech) {
-      TH = Math.min(H * 0.66, W * 0.98);
+      TH = Math.min(H * 0.63, W * 0.98);
       TR = TH * 0.46;
       cx = W / 2;
       cyBase = H * 0.80;
@@ -582,7 +582,7 @@
     const tech = style === 'tech';
     const pj = project(0, TH * (1 + gSpread * 0.30) + TR * 0.10, 0, rot);
     const pulse = 0.72 + 0.28 * Math.sin(now * 0.0022);
-    const R = TR * (tech ? 0.12 : 0.16) * pj.p;
+    const R = TR * (tech ? 0.15 : 0.16) * pj.p;
 
     ctx.globalCompositeOperation = 'lighter';
 
@@ -604,7 +604,7 @@
     const rotRay = now * 0.0004;
     for (let i = 0; i < rays; i++) {
       const a = rotRay + (i * TAU) / rays;
-      const len = R * (i % 2 ? 4.2 : 6.4) * (0.85 + 0.15 * pulse) * (tech ? 0.62 : 1);
+      const len = R * (i % 2 ? 4.2 : 6.4) * (0.85 + 0.15 * pulse) * (tech ? 0.36 : 1);
       ctx.globalAlpha = (i % 2 ? 0.22 : 0.36) * pulse;
       ctx.strokeStyle = tech ? 'rgba(170,240,255,0.9)' : 'rgba(255,232,178,0.9)';
       ctx.lineWidth = Math.max(1, R * 0.10);
@@ -615,25 +615,46 @@
     }
 
     if (tech) {
-      // cross-shaped node + halo ring, reads as a beacon
-      ctx.globalAlpha = 0.95;
-      ctx.strokeStyle = 'rgba(230,252,255,1)';
-      ctx.lineWidth = Math.max(1.2, R * 0.11);
-      ctx.beginPath();
-      ctx.moveTo(pj.sx - R * 1.15, pj.sy); ctx.lineTo(pj.sx + R * 1.15, pj.sy);
-      ctx.moveTo(pj.sx, pj.sy - R * 1.15); ctx.lineTo(pj.sx, pj.sy + R * 1.15);
+      // five-point star: bright white core + cyan rim + slow ring
+      const starPath = function (scale) {
+        ctx.beginPath();
+        for (let i = 0; i < 10; i++) {
+          const a = -Math.PI / 2 + (i * Math.PI) / 5;
+          const rr = i % 2 ? R * 0.44 * scale : R * scale;
+          const px = pj.sx + Math.cos(a) * rr;
+          const py = pj.sy + Math.sin(a) * rr;
+          i ? ctx.lineTo(px, py) : ctx.moveTo(px, py);
+        }
+        ctx.closePath();
+      };
+
+      // outer cyan glow copy
+      ctx.globalAlpha = 0.5 + 0.2 * pulse;
+      ctx.fillStyle = 'rgba(120,232,255,0.9)';
+      starPath(1.32);
+      ctx.fill();
+
+      // white body
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = 'rgba(255,255,255,1)';
+      starPath(1);
+      ctx.fill();
+
+      // rim
+      ctx.globalAlpha = 0.75;
+      ctx.strokeStyle = 'rgba(190,245,255,1)';
+      ctx.lineWidth = Math.max(1, R * 0.06);
+      starPath(1);
       ctx.stroke();
-      ctx.globalAlpha = 0.55 + 0.3 * pulse;
-      ctx.strokeStyle = 'rgba(140,235,255,0.85)';
+
+      // rotating outer ring
+      ctx.globalAlpha = 0.4 + 0.28 * pulse;
+      ctx.strokeStyle = 'rgba(140,235,255,0.9)';
       ctx.lineWidth = 1.2;
       ctx.beginPath();
-      ctx.arc(pj.sx, pj.sy, R * (1.55 + 0.25 * pulse), 0, TAU);
+      ctx.arc(pj.sx, pj.sy, R * (1.7 + 0.16 * pulse), 0, TAU);
       ctx.stroke();
-      ctx.globalAlpha = 0.95;
-      ctx.fillStyle = 'rgba(255,255,255,1)';
-      ctx.beginPath();
-      ctx.arc(pj.sx, pj.sy, R * 0.34, 0, TAU);
-      ctx.fill();
+
       ctx.globalAlpha = 1;
       ctx.globalCompositeOperation = 'source-over';
       return;
